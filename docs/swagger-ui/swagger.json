@@ -1,0 +1,634 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "version": "1.0.0",
+    "title": "Project API",
+    "description": "API documentation for Project — the rowing club management platform",
+    "contact": {
+      "name": "Umer Shehzad",
+      "email": "umershehzad.st@gmail.com"
+    },
+    "license": {
+      "name": "MIT",
+      "url": "http://opensource.org/licenses/MIT"
+    }
+  },
+  "host": "",
+  "basePath": "/api/v1",
+  "securityDefinitions": {
+    "x-access-token": {
+      "type": "apiKey",
+      "in": "header",
+      "name": "x-access-token"
+    }
+  },
+  "paths": {
+
+    "/user/signup": {
+      "post": {
+        "summary": "Signup",
+        "description": "Register a new user. Role defaults to 'user'.",
+        "operationId": "user-signup",
+        "tags": ["User"],
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "required": ["fullName", "email", "password"],
+              "properties": {
+                "fullName": { "type": "string", "example": "Jane Smith" },
+                "email":    { "type": "string", "example": "jane@example.com" },
+                "password": { "type": "string", "example": "MyPassword1" },
+                "phone":    { "type": "string", "example": "+15105551234" }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "201": { "description": "User created", "schema": { "$ref": "#/definitions/AuthResponse" } },
+          "400": { "description": "Validation Error" },
+          "409": { "description": "User already exists" },
+          "500": { "description": "Internal Server Error" }
+        }
+      }
+    },
+
+    "/user/login": {
+      "post": {
+        "summary": "Login",
+        "description": "Sign in with email and password. Returns JWT token.",
+        "operationId": "user-login",
+        "tags": ["User"],
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "required": ["email", "password"],
+              "properties": {
+                "email":    { "type": "string", "example": "jane@example.com" },
+                "password": { "type": "string", "example": "MyPassword1" }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": { "description": "OK", "schema": { "$ref": "#/definitions/AuthResponse" } },
+          "400": { "description": "Validation Error" },
+          "401": { "description": "Wrong password or account not verified" },
+          "404": { "description": "User not found" },
+          "500": { "description": "Internal Server Error" }
+        }
+      }
+    },
+
+    "/user/verify-email": {
+      "get": {
+        "summary": "Verify Email",
+        "description": "Verify a user's email address via the link sent on signup.",
+        "operationId": "user-verify-email",
+        "tags": ["User"],
+        "parameters": [
+          { "in": "query", "name": "email",             "required": true, "type": "string" },
+          { "in": "query", "name": "verificationToken", "required": true, "type": "string" }
+        ],
+        "responses": {
+          "200": { "description": "Email verified" },
+          "404": { "description": "Invalid token or already verified" },
+          "500": { "description": "Internal Server Error" }
+        }
+      }
+    },
+
+    "/user/resend-verify-email": {
+      "post": {
+        "summary": "Resend Verification Email",
+        "description": "Resend the email verification link.",
+        "operationId": "user-resend-verify-email",
+        "tags": ["User"],
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "email": { "type": "string", "example": "jane@example.com" }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "201": { "description": "Email resent" },
+          "400": { "description": "Already verified" },
+          "404": { "description": "User not found" },
+          "500": { "description": "Internal Server Error" }
+        }
+      }
+    },
+
+    "/user/": {
+      "get": {
+        "summary": "My Profile",
+        "description": "Returns the currently authenticated user's profile.",
+        "operationId": "user-me",
+        "tags": ["User"],
+        "security": [{ "x-access-token": [] }],
+        "responses": {
+          "200": { "description": "OK", "schema": { "$ref": "#/definitions/User" } },
+          "401": { "description": "Unauthorized" },
+          "404": { "description": "User not found" },
+          "500": { "description": "Internal Server Error" }
+        }
+      },
+      "put": {
+        "summary": "Update Profile",
+        "description": "Update the authenticated user's profile. Also used to become an athlete by passing role='athelete' with athlete fields.",
+        "operationId": "user-update",
+        "tags": ["User"],
+        "security": [{ "x-access-token": [] }],
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "phone":      { "type": "string", "example": "+15105551234" },
+                "image":      { "type": "string", "example": "https://example.com/avatar.jpg" },
+                "role":       { "type": "string", "enum": ["athelete"], "example": "athelete" },
+                "club":       { "type": "string", "example": "Cal Bears Rowing" },
+                "event":      { "type": "string", "example": "Men's 8+" },
+                "experience": { "type": "string", "example": "4 years" },
+                "bio":        { "type": "string", "example": "Rowed since high school..." }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": { "description": "OK", "schema": { "$ref": "#/definitions/User" } },
+          "400": { "description": "Validation Error" },
+          "401": { "description": "Unauthorized" },
+          "500": { "description": "Internal Server Error" }
+        }
+      }
+    },
+
+    "/user/forget-password": {
+      "post": {
+        "summary": "Forget Password",
+        "description": "Send a 6-digit OTP to the user's email for password reset.",
+        "operationId": "user-forget-password",
+        "tags": ["User"],
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "required": ["email"],
+              "properties": {
+                "email": { "type": "string", "example": "jane@example.com" }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": { "description": "OTP sent" },
+          "400": { "description": "Validation Error" },
+          "404": { "description": "Email not found" },
+          "500": { "description": "Internal Server Error" }
+        }
+      }
+    },
+
+    "/user/reset-password": {
+      "post": {
+        "summary": "Reset Password",
+        "description": "Reset the user's password using the OTP code received by email.",
+        "operationId": "user-reset-password",
+        "tags": ["User"],
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "required": ["email", "code", "password"],
+              "properties": {
+                "email":    { "type": "string", "example": "jane@example.com" },
+                "code":     { "type": "string", "example": "123456" },
+                "password": { "type": "string", "example": "NewPassword1" }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": { "description": "Password reset successfully" },
+          "400": { "description": "Validation Error" },
+          "404": { "description": "Invalid code" },
+          "410": { "description": "Code has expired" },
+          "500": { "description": "Internal Server Error" }
+        }
+      }
+    },
+
+    "/club/": {
+      "get": {
+        "summary": "Get All Clubs",
+        "description": "List all clubs with optional filtering and pagination.",
+        "operationId": "club-getAll",
+        "tags": ["Club"],
+        "parameters": [
+          { "in": "query", "name": "category",   "type": "string", "enum": ["college", "masters", "juniors", "para", "community"], "description": "Filter by category" },
+          { "in": "query", "name": "conference", "type": "string", "description": "Filter by conference (e.g. EARC, WIRA)" },
+          { "in": "query", "name": "state",      "type": "string", "description": "Filter by 2-letter state code" },
+          { "in": "query", "name": "search",     "type": "string", "description": "Full-text search on name, tagline, about" },
+          { "in": "query", "name": "sort",       "type": "string", "enum": ["speedOrder", "name", "followers", "newest"], "default": "speedOrder" },
+          { "in": "query", "name": "page",       "type": "integer", "default": 1 },
+          { "in": "query", "name": "limit",      "type": "integer", "default": 20 }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "data": {
+                  "type": "object",
+                  "properties": {
+                    "clubs": { "type": "array", "items": { "$ref": "#/definitions/Club" } },
+                    "total": { "type": "integer" },
+                    "page":  { "type": "integer" }
+                  }
+                }
+              }
+            }
+          },
+          "500": { "description": "Internal Server Error" }
+        }
+      },
+      "post": {
+        "summary": "Create Club",
+        "description": "Create a new club listing. Requires authentication. The requesting user becomes the owner.",
+        "operationId": "club-create",
+        "tags": ["Club"],
+        "security": [{ "x-access-token": [] }],
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "required": ["name"],
+              "properties": {
+                "name":       { "type": "string",  "example": "Cal Bears Rowing" },
+                "shortName":  { "type": "string",  "example": "CAL" },
+                "tagline":    { "type": "string",  "example": "Division I · Founded 1870 · Berkeley, CA" },
+                "about":      { "type": "string",  "example": "One of the most storied programs in collegiate rowing..." },
+                "category":   { "type": "array", "items": { "type": "string", "enum": ["college", "masters", "juniors", "para", "community"] }, "example": ["college"] },
+                "conference": { "type": "string",  "example": "Pac-12" },
+                "league":     { "type": "string",  "example": "NCAA" },
+                "state":      { "type": "string",  "example": "CA" },
+                "founded":    { "type": "string",  "example": "1870" },
+                "colors":     { "type": "array",  "items": { "type": "string" }, "example": ["#003262", "#FDB515"] },
+                "address":    { "type": "string",  "example": "5701 Shellmound St, Emeryville, CA 94608" },
+                "phone":      { "type": "string",  "example": "(510) 555-1234" },
+                "website":    { "type": "string",  "example": "calbears.com/rowing" },
+                "email":      { "type": "string",  "example": "rowing@berkeley.edu" },
+                "instagram":  { "type": "string",  "example": "@calrowing" },
+                "twitter":    { "type": "string",  "example": "@CalRowing" }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "201": { "description": "Club created", "schema": { "$ref": "#/definitions/ClubResponse" } },
+          "400": { "description": "Validation Error" },
+          "401": { "description": "Unauthorized" },
+          "409": { "description": "Club with this name already exists" },
+          "500": { "description": "Internal Server Error" }
+        }
+      }
+    },
+
+    "/club/{slug}": {
+      "get": {
+        "summary": "Get Club",
+        "description": "Get a single club's full profile by slug.",
+        "operationId": "club-get",
+        "tags": ["Club"],
+        "parameters": [
+          { "name": "slug", "in": "path", "required": true, "type": "string", "example": "cal-bears" }
+        ],
+        "responses": {
+          "200": { "description": "OK", "schema": { "$ref": "#/definitions/ClubResponse" } },
+          "404": { "description": "Club not found" },
+          "500": { "description": "Internal Server Error" }
+        }
+      },
+      "put": {
+        "summary": "Update Club",
+        "description": "Update a club's details. Only the club owner can update their listing.",
+        "operationId": "club-update",
+        "tags": ["Club"],
+        "security": [{ "x-access-token": [] }],
+        "parameters": [
+          { "name": "slug", "in": "path", "required": true, "type": "string", "example": "cal-bears" },
+          {
+            "name": "body",
+            "in": "body",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "name":       { "type": "string",  "example": "Cal Bears Rowing" },
+                "shortName":  { "type": "string",  "example": "CAL" },
+                "tagline":    { "type": "string",  "example": "Division I · Founded 1870 · Berkeley, CA" },
+                "about":      { "type": "string",  "example": "Updated about text..." },
+                "category":   { "type": "array",   "items": { "type": "string" } },
+                "conference": { "type": "string",  "example": "Pac-12" },
+                "league":     { "type": "string",  "example": "NCAA" },
+                "state":      { "type": "string",  "example": "CA" },
+                "founded":    { "type": "string",  "example": "1870" },
+                "colors":     { "type": "array",   "items": { "type": "string" } },
+                "address":    { "type": "string",  "example": "5701 Shellmound St, Emeryville, CA 94608" },
+                "phone":      { "type": "string",  "example": "(510) 555-1234" },
+                "website":    { "type": "string",  "example": "calbears.com/rowing" },
+                "email":      { "type": "string",  "example": "rowing@berkeley.edu" },
+                "instagram":  { "type": "string",  "example": "@calrowing" },
+                "twitter":    { "type": "string",  "example": "@CalRowing" },
+                "feedUrl":    { "type": "string",  "example": "https://youtube.com/live/..." },
+                "isVisible":  { "type": "boolean", "example": true }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": { "description": "OK", "schema": { "$ref": "#/definitions/ClubResponse" } },
+          "400": { "description": "Validation Error" },
+          "401": { "description": "Unauthorized" },
+          "403": { "description": "Forbidden — not the club owner" },
+          "404": { "description": "Club not found" },
+          "500": { "description": "Internal Server Error" }
+        }
+      }
+    },
+
+    "/event/": {
+      "get": {
+        "summary": "Get All Events",
+        "description": "List all regatta events with optional filtering and pagination.",
+        "operationId": "event-getAll",
+        "tags": ["Event"],
+        "parameters": [
+          { "in": "query", "name": "status",   "type": "string", "enum": ["upcoming", "live", "completed", "cancelled"], "description": "Filter by event status" },
+          { "in": "query", "name": "category", "type": "string", "enum": ["collegiate", "junior", "masters", "para", "club", "lightweight", "open"], "description": "Filter by category" },
+          { "in": "query", "name": "level",    "type": "string", "enum": ["national", "regional", "conference", "invitational", "dual", "local"], "description": "Filter by level" },
+          { "in": "query", "name": "state",    "type": "string", "description": "Filter by 2-letter state code" },
+          { "in": "query", "name": "search",   "type": "string", "description": "Full-text search on name, shortName, venue" },
+          { "in": "query", "name": "page",     "type": "integer", "default": 1 },
+          { "in": "query", "name": "limit",    "type": "integer", "default": 20 }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "data": {
+                  "type": "object",
+                  "properties": {
+                    "events": { "type": "array", "items": { "$ref": "#/definitions/Event" } },
+                    "total":  { "type": "integer" },
+                    "page":   { "type": "integer" }
+                  }
+                }
+              }
+            }
+          },
+          "500": { "description": "Internal Server Error" }
+        }
+      },
+      "post": {
+        "summary": "Create Event",
+        "description": "Create a new regatta event. Requires authentication.",
+        "operationId": "event-create",
+        "tags": ["Event"],
+        "security": [{ "x-access-token": [] }],
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "required": ["name", "category", "startDate", "endDate"],
+              "properties": {
+                "name":            { "type": "string",  "example": "San Diego Crew Classic 2026" },
+                "shortName":       { "type": "string",  "example": "SDCC 2026" },
+                "description":     { "type": "string",  "example": "One of the premier regattas on the West Coast..." },
+                "category":        { "type": "string",  "enum": ["collegiate", "junior", "masters", "para", "club", "lightweight", "open"], "example": "collegiate" },
+                "level":           { "type": "string",  "enum": ["national", "regional", "conference", "invitational", "dual", "local"], "example": "invitational" },
+                "venue":           { "type": "string",  "example": "Mission Bay, San Diego" },
+                "city":            { "type": "string",  "example": "San Diego" },
+                "state":           { "type": "string",  "example": "CA" },
+                "country":         { "type": "string",  "example": "US" },
+                "startDate":       { "type": "string",  "format": "date-time", "example": "2026-03-14T08:00:00Z" },
+                "endDate":         { "type": "string",  "format": "date-time", "example": "2026-03-15T18:00:00Z" },
+                "organiser":       { "type": "string",  "example": "64abc123def456" },
+                "organiserName":   { "type": "string",  "example": "San Diego Rowing Club" },
+                "timingPartner":   { "type": "string",  "example": "RegattaCentral" },
+                "registrationUrl": { "type": "string",  "example": "https://regattacentral.com/sdcc2026" },
+                "clubs":           { "type": "array",   "items": { "type": "string" }, "example": ["64abc1", "64abc2"] },
+                "status":          { "type": "string",  "enum": ["upcoming", "live", "completed", "cancelled"], "example": "upcoming" },
+                "isFeatured":      { "type": "boolean", "example": false }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "201": { "description": "Event created", "schema": { "$ref": "#/definitions/EventResponse" } },
+          "400": { "description": "Validation Error" },
+          "401": { "description": "Unauthorized" },
+          "409": { "description": "Event with this name already exists" },
+          "500": { "description": "Internal Server Error" }
+        }
+      }
+    },
+
+    "/event/{slug}": {
+      "get": {
+        "summary": "Get Event",
+        "description": "Get a single event's full detail including all races and results.",
+        "operationId": "event-get",
+        "tags": ["Event"],
+        "parameters": [
+          { "name": "slug", "in": "path", "required": true, "type": "string", "example": "san-diego-crew-classic-2026" }
+        ],
+        "responses": {
+          "200": { "description": "OK", "schema": { "$ref": "#/definitions/EventResponse" } },
+          "404": { "description": "Event not found" },
+          "500": { "description": "Internal Server Error" }
+        }
+      },
+      "put": {
+        "summary": "Update Event",
+        "description": "Update an event's details. Requires authentication.",
+        "operationId": "event-update",
+        "tags": ["Event"],
+        "security": [{ "x-access-token": [] }],
+        "parameters": [
+          { "name": "slug", "in": "path", "required": true, "type": "string", "example": "san-diego-crew-classic-2026" },
+          {
+            "name": "body",
+            "in": "body",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "name":            { "type": "string",  "example": "San Diego Crew Classic 2026" },
+                "shortName":       { "type": "string",  "example": "SDCC 2026" },
+                "description":     { "type": "string",  "example": "Updated description..." },
+                "category":        { "type": "string",  "enum": ["collegiate", "junior", "masters", "para", "club", "lightweight", "open"] },
+                "level":           { "type": "string",  "enum": ["national", "regional", "conference", "invitational", "dual", "local"] },
+                "venue":           { "type": "string",  "example": "Mission Bay, San Diego" },
+                "city":            { "type": "string",  "example": "San Diego" },
+                "state":           { "type": "string",  "example": "CA" },
+                "country":         { "type": "string",  "example": "US" },
+                "startDate":       { "type": "string",  "format": "date-time" },
+                "endDate":         { "type": "string",  "format": "date-time" },
+                "organiserName":   { "type": "string",  "example": "San Diego Rowing Club" },
+                "timingPartner":   { "type": "string",  "example": "RegattaCentral" },
+                "registrationUrl": { "type": "string",  "example": "https://regattacentral.com/sdcc2026" },
+                "status":          { "type": "string",  "enum": ["upcoming", "live", "completed", "cancelled"] },
+                "isFeatured":      { "type": "boolean", "example": true },
+                "isActive":        { "type": "boolean", "example": true }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": { "description": "OK", "schema": { "$ref": "#/definitions/EventResponse" } },
+          "400": { "description": "Validation Error" },
+          "401": { "description": "Unauthorized" },
+          "404": { "description": "Event not found" },
+          "500": { "description": "Internal Server Error" }
+        }
+      }
+    },
+
+    "/upload/": {
+      "post": {
+        "summary": "Upload File",
+        "description": "Upload a file (image, attachment). Max size 2MB. Returns the file URL.",
+        "operationId": "upload",
+        "tags": ["Upload"],
+        "security": [{ "x-access-token": [] }],
+        "consumes": ["multipart/form-data"],
+        "parameters": [
+          { "name": "attachment", "in": "formData", "required": true, "type": "file", "description": "File to upload (JPG, PNG, WEBP, PDF — max 2MB)" }
+        ],
+        "responses": {
+          "200": { "description": "File uploaded, URL returned" },
+          "401": { "description": "Unauthorized" },
+          "500": { "description": "Internal Server Error" }
+        }
+      }
+    }
+
+  },
+
+  "definitions": {
+
+    "User": {
+      "type": "object",
+      "properties": {
+        "_id":        { "type": "string" },
+        "fullName":   { "type": "string" },
+        "email":      { "type": "string" },
+        "phone":      { "type": "string" },
+        "image":      { "type": "string" },
+        "role":       { "type": "string", "enum": ["user", "athelete", "club-owner"] },
+        "isVerified": { "type": "boolean" },
+        "token":      { "type": "string" }
+      }
+    },
+
+    "AuthResponse": {
+      "type": "object",
+      "properties": {
+        "data": { "$ref": "#/definitions/User" }
+      }
+    },
+
+    "Club": {
+      "type": "object",
+      "properties": {
+        "_id":        { "type": "string" },
+        "name":       { "type": "string" },
+        "slug":       { "type": "string" },
+        "shortName":  { "type": "string" },
+        "tagline":    { "type": "string" },
+        "category":   { "type": "array", "items": { "type": "string" } },
+        "conference": { "type": "string" },
+        "state":      { "type": "string" },
+        "speedOrder": { "type": "number" },
+        "speedOrderDelta": { "type": "number" },
+        "nationalRank":   { "type": "number" },
+        "followers":  { "type": "number" },
+        "rating":     { "type": "number" },
+        "isClaimed":  { "type": "boolean" },
+        "colors":     { "type": "array", "items": { "type": "string" } },
+        "createdAt":  { "type": "string", "format": "date-time" },
+        "updatedAt":  { "type": "string", "format": "date-time" }
+      }
+    },
+
+    "ClubResponse": {
+      "type": "object",
+      "properties": {
+        "data": { "$ref": "#/definitions/Club" }
+      }
+    },
+
+    "Event": {
+      "type": "object",
+      "properties": {
+        "_id":            { "type": "string" },
+        "name":           { "type": "string" },
+        "slug":           { "type": "string" },
+        "shortName":      { "type": "string" },
+        "description":    { "type": "string" },
+        "category":       { "type": "string", "enum": ["collegiate", "junior", "masters", "para", "club", "lightweight", "open"] },
+        "level":          { "type": "string", "enum": ["national", "regional", "conference", "invitational", "dual", "local"] },
+        "venue":          { "type": "string" },
+        "city":           { "type": "string" },
+        "state":          { "type": "string" },
+        "country":        { "type": "string" },
+        "startDate":      { "type": "string", "format": "date-time" },
+        "endDate":        { "type": "string", "format": "date-time" },
+        "organiserName":  { "type": "string" },
+        "timingPartner":  { "type": "string" },
+        "status":         { "type": "string", "enum": ["upcoming", "live", "completed", "cancelled"] },
+        "isFeatured":     { "type": "boolean" },
+        "createdAt":      { "type": "string", "format": "date-time" },
+        "updatedAt":      { "type": "string", "format": "date-time" }
+      }
+    },
+
+    "EventResponse": {
+      "type": "object",
+      "properties": {
+        "data": { "$ref": "#/definitions/Event" }
+      }
+    }
+
+  }
+}

@@ -1,0 +1,1812 @@
+---
+swagger: '2.0'
+info:
+  version: 0.0.1
+  title: node_structure
+  description: Api documentation for node_structure
+  termsOfService: terms
+  contact:
+    name: Umer Shehzad
+    url: umershehzad.st@gmail.com
+    email: umershehzad.st@gmail.com
+  license:
+    name: MIT
+    url: http://opensource.org/licenses/MIT
+host: 'localhost'
+basePath: "/api/v1"
+paths:
+  "/user/signup-trainee":
+    post:
+      summary: Signup Trainee
+      description: This service can register a new user
+      operationId: user-signup-trainee
+      tags:
+      - User
+      parameters:
+      - name: body
+        in: body
+        description: Pass the object with username, email, password
+        schema:
+          type: object
+          required:
+          - username
+          - email
+          - password
+          - role
+          properties:
+            username:
+              type: string
+              example: umershehzad1
+            email:
+              type: string
+              example: umershehzad.st@gmail.com
+            password:
+              type: string
+              example: CHmod512
+            role:
+              type: string
+              example: trainee
+      responses:
+        '201':
+          description: Created
+          schema:
+            "$ref": "#/definitions/successUser"
+        '400':
+          description: Validation Error
+        '409':
+          description: User Already Exist!
+        '500':
+          description: Internal Server Error!
+  "/user/signup-trainer":
+    post:
+      summary: Signup Trainer
+      description: This service can register a new user
+      operationId: user-signup-trainer
+      tags:
+      - User
+      parameters:
+      - name: body
+        in: body
+        description: Pass the object with username, email, password
+        schema:
+          type: object
+          required:
+          - username
+          - email
+          - password
+          - role
+          properties:
+            username:
+              type: string
+              example: umershehzad1
+            email:
+              type: string
+              example: umershehzad.st@gmail.com
+            password:
+              type: string
+              example: CHmod512
+            role:
+              type: string
+              example: trainee
+      responses:
+        '201':
+          description: Created
+          schema:
+            "$ref": "#/definitions/successUser"
+        '400':
+          description: Validation Error
+        '409':
+          description: User Already Exist!
+        '500':
+          description: Internal Server Error!
+  "/user/login":
+    post:
+      summary: Login
+      description: This server helps user to login
+      operationId: user-signin
+      tags:
+      - User
+      parameters:
+      - name: body
+        in: body
+        description: Path the object with emailOrUsername & password
+        schema:
+          type: object
+          required:
+          - emailOrUsername
+          - password
+          properties:
+            emailOrUsername:
+              type: string
+              example: umershehzad.st@gmail.com
+            password:
+              type: string
+              example: CHmod512
+      responses:
+        '200':
+          description: ok
+          schema:
+            "$ref": "#/definitions/successUser"
+        '400':
+          description: Validation Error
+        '401':
+          description: Invalid Password
+        '404':
+          description: User Not Found
+        '500':
+          description: Internal Server Error
+  "/user/verify-token":
+    get:
+      summary: Verify Token
+      description: This service verifies the user's token
+      operationId: verify-token
+      tags:
+      - User
+      responses:
+        '200':
+          description: OK
+        '401':
+          description: Connection Unautherized!
+        '404':
+          description: Token Not found
+        '500':
+          description: Internal Server Error
+  "/user/verify-email":
+    get:
+      summary: Verify Email
+      description: This service verifies the user's email
+      operationId: verify-email
+      tags:
+        - User
+      parameters:
+       - in: query
+         name: email
+         description: Email to be verified.
+         type: string
+         required: true
+       - in: query
+         name: verificationToken
+         description: Token generated when user signs up.
+         type: string
+         required: true
+      responses:
+        '200':
+          description: OK
+        '401':
+          description: Connection Unauthorized!
+        '404':
+          description: Token Not found or email is already verified.
+        '500':
+          description: Internal Server Error
+  "/user/resend-verify-email":
+    post:
+      summary: Resend Verify Email
+      description: This service verifies the user's email if not verified in first attempt
+      operationId: resend-verify-email
+      tags:
+        - User
+      parameters:
+        - name: body
+          in: body
+          description: Path the object with email or username
+          schema:
+            type: object
+            properties:
+              email:
+                type: string
+                example: email@example.com
+              username: 
+                type: string
+                example: example
+      responses:
+        '200':
+          description: OK
+        '401':
+          description: Connection Unauthorized!
+        '404':
+          description: Token Not found or email is already verified.
+        '500':
+          description: Internal Server Error
+  "/user/":
+    get:
+      summary: My Profile
+      description: This service returns the user profile
+      operationId: user-me
+      tags:
+      - User
+      responses:
+        '200':
+          description: OK
+        '401':
+          description: Connection Unautherized!
+        '404':
+          description: Token Not found
+        '500':
+          description: Internal Server Error
+    put:
+      summary: Update Profile
+      description: This server helps user to update his/her profile
+      operationId: user-edit
+      tags:
+      - User
+      parameters:
+      - name: body
+        in: body
+        description: Path the object with username, image, address, phone
+        schema:
+          type: object
+          properties:
+            username:
+              type: string
+              example: umershehzad1
+            image:
+              type: string
+              example: http://localhost:3000/public/upload/default.png
+            address:
+              type: string
+              example: address
+            phone:
+              type: string
+              example: '090078601'
+            speciality:
+              type: string
+              example: 'gamer'
+      responses:
+        '200':
+          description: ok
+        '400':
+          description: Validation Error
+        '401':
+          description: Connection Unautherized!
+        '404':
+          description: Token Not found
+        '500':
+          description: Internal Server Error
+  "/user/user-stats":
+    get:
+      summary: Get User Stats
+      description: This service returns the focus areas of the currently logged-in user.
+      operationId: GetUserStats
+      tags:
+        - User
+      responses:
+        '200':
+          description: OK
+        '401':
+          description: Connection Unauthorized!
+        '404':
+          description: User not Found.
+        '500':
+          description: Internal Server Error
+
+  "/user/update-stats/{_id}":
+    put:
+      tags:
+        - "User"
+      summary: "Update User Focus Areas"
+      description: "Updates a user's focus areas and increments their scores."
+      produces:
+        - "application/json"
+      parameters:
+        - name: "_id"
+          in: "path"
+          description: "ID of the user to update focus areas for."
+          required: true
+          type: "string"
+        - in: "body"
+          name: "body"
+          description: "Focus areas to update with their respective scores."
+          required: true
+          schema:
+            type: "object"
+            properties:
+              focusAreas:
+                type: "array"
+                items:
+                  type: "object"
+                  properties:
+                    name:
+                      type: "string"
+                      description: "Name of the focus area."
+                      example: "Communication"
+                    score:
+                      type: "number"
+                      description: "Score to be added or updated for the focus area."
+                      example: 5.0
+      responses:
+        201:
+          description: "Successfully updated user focus areas."
+        404:
+          description: "User not found."
+        500:
+          description: "Internal server error."
+
+  "/user/forget-password":
+    post:
+      summary: Forget Password
+      description: Forget password service sends user new password
+      operationId: user-forget-password
+      tags:
+      - User
+      parameters:
+      - name: body
+        in: body
+        description: Path the object with email
+        schema:
+          type: object
+          required:
+          - email
+          properties:
+            email:
+              type: string
+              example: umershehzad.st@gmail.com
+      responses:
+        '200':
+          description: ok
+        '400':
+          description: Validation Error
+        '404':
+          description: User Not Found
+        '500':
+          description: Internal Server Error
+  "/user/reset-password":
+    post:
+      summary: Reset Password
+      description: Reset password service send object with code and password
+      operationId: user-reset-password
+      tags:
+      - User
+      parameters:
+      - name: body
+        in: body
+        description: Path the object with email
+        schema:
+          type: object
+          required:
+          - email
+          - code
+          - password
+          properties:
+            email:
+              type: string
+              example: umershehzad.st@gmail.com
+            code:
+              type: string
+              example: 123456
+            password:
+              type: string
+              example: CHmod512
+      responses:
+        '200':
+          description: ok
+        '400':
+          description: Validation Error
+        '404':
+          description: User Not Found
+        '500':
+          description: Internal Server Error
+  "/upload/":
+    post:
+      summary: Upload
+      description: This service upload the attachment and return the reponse. File
+        limit (2MB)
+      operationId: upload
+      tags:
+      - Upload
+      parameters:
+      - name: attachment
+        in: formData
+        description: Upload attachment through form-data
+        required: true
+        type: file
+      responses:
+        '200':
+          description: ok
+        '401':
+          description: Connection Unautherized!
+        '404':
+          description: Token Not found
+        '500':
+          description: Internal Server Error
+
+  "/user/punch-level/":
+     put:
+      summary: Upgrade Punch Level
+      description: Increases the user's punch level by 1 if they have enough skill points.
+      operationId: upgradePunchLevel
+      tags:
+        - User
+      responses:
+        "200":
+          description: Punch level upgraded successfully
+        "400":
+          description: Bad Request - Not enough skill points
+        "401":
+          description: Connection Unautherized!
+        "404":
+          description: User not found
+        "500":
+          description: Internal Server Error
+
+  "/user/kick-level/":
+     put:
+      summary: Upgrade Kick Level
+      description: Increases the user's kick level by 1 if they have enough skill points.
+      operationId: upgradeKickLevel
+      tags:
+        - User
+      responses:
+        "200":
+          description: Kick level upgraded successfully
+        "400":
+          description: Bad Request - Not enough skill points
+        "401":
+          description: Connection Unautherized!
+        "404":
+          description: User not found
+        "500":
+          description: Internal Server Error
+
+  "/user/special-move/":
+     put:
+      summary: Unlock Special Move
+      description: Unlocks the user's special move if they have enough skill points.
+      operationId: unlockSpecialMove
+      tags:
+        - User
+      responses:
+        "200":
+          description: Special move unlocked successfully
+        "400":
+          description: Bad Request - Not enough skill points
+        "401":
+          description: Connection Unautherized!
+        "404":
+          description: User not found
+        "500":
+          description: Internal Server Error
+          
+  "/user/add-xp":
+    post:
+      summary: Add Xp 
+      description: Anyone can add xpt
+      operationId: add-xp
+      tags:
+        - User
+      parameters:
+        - name: body
+          in: body
+          description: Path the object with trainee_id
+          schema:
+            type: object
+            properties:
+              trainee_id:
+                type: string
+                example: "5ac9222e4a73822ca4883b4b"
+              xp: 
+                type: number
+                example: 10
+      responses:
+        '200':
+          description: OK
+        '401':
+          description: Connection Unauthorized!
+        '404':
+          description: Token Not found or email is already verified.
+        '500':
+          description: Internal Server Error
+          
+  "/user/add-skill-points":
+    post:
+      summary: Add Skill Points 
+      description: Anyone can add Skill Points
+      operationId: add-skill-points
+      tags:
+        - User
+      parameters:
+        - name: body
+          in: body
+          description: Path the object with trainee_id
+          schema:
+            type: object
+            properties:
+              trainee_id:
+                type: string
+                example: "5ac9222e4a73822ca4883b4b"
+              skillPoints: 
+                type: number
+                example: 10
+      responses:
+        '200':
+          description: OK
+        '401':
+          description: Connection Unauthorized!
+        '404':
+          description: Token Not found or email is already verified.
+        '500':
+          description: Internal Server Error
+          
+
+  "/exercise/":
+    post:
+      summary: Create Exercise
+      description: This server helps user to create exercise
+      operationId: exercise-create
+      tags:
+      - Exercise
+      parameters:
+      - name: body
+        in: body
+        description: Path the object with exercise name, category, instructions, equipments, focusArea, benefits and video
+        schema:
+          type: object
+          required:
+          - name
+          properties:
+            name:
+              type: string
+              example: Lower Back
+            category:
+              type: string
+              example: Other
+            instructions:
+              type: string
+              example: ""
+            equipments:
+              type: string
+              example: ""
+            primaryFocusArea:
+              type: string
+              example: ""
+            secondaryFocusArea:
+              type: string
+              example: ""
+            benefits:
+              type: string
+              example: ""
+            media:
+              type: string
+              example: ""
+            focusAreas:
+              type: array
+              items:
+                type: object
+                properties:
+                  name:
+                    type: string
+                    example: "Lower Back"
+                  score:
+                    type: integer
+                    example: 8
+      responses:
+        '200':
+          description: ok
+        '400':
+          description: Validation Error
+        '404':
+          description: User Not Found
+        '500':
+          description: Internal Server Error
+  "/exercise/get-all":   
+    get:
+      summary: Get All Exercises
+      description: This server helps user to get all exercises
+      operationId: exercise-get-all
+      tags:
+      - Exercise
+      responses:
+        '200':
+          description: ok
+        '400':
+          description: Validation Error
+        '404':
+          description: Token Not Found
+        '500':
+          description: Internal Server Error
+  "/exercise/{_id}":   
+    get:
+      summary: Get One Exercise
+      description: This server helps user to get one exercise
+      operationId: exercise-get-One
+      tags:
+      - Exercise
+      parameters:
+      - name: _id
+        in: path
+        description: Enter Exercise ID
+        required: true
+        type: string
+      responses:
+        200:
+          description: ok
+        401:
+          description: Connection Unautherized!
+        404:
+          description: Token Not found
+        500:
+          description: Internal Server Error
+    put:
+      summary: Edit Exercise
+      description: This service helps the user to update an existing exercise
+      operationId: exercise-edit
+      tags:
+        - Exercise
+      parameters:
+        - name: _id
+          in: path
+          description: Enter Exercise ID
+          required: true
+          type: string
+        - name: body
+          in: body
+          description: Object containing the exercise fields to update
+          schema:
+            type: object
+            properties:
+              name:
+                type: string
+                example: Lower Back Stretch
+              instructions:
+                type: string
+                example: "Start in a standing position..."
+              equipments:
+                type: string
+                example: "Yoga mat"
+              primaryFocusArea:
+                type: string
+                example: Lower Back
+              secondaryFocusArea:
+                type: string
+                example: Hips
+              benefits:
+                type: string
+                example: "Improves flexibility"
+              media:
+                type: string
+                example: "media_url_here"
+              focusAreas:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    name:
+                      type: string
+                      example: Strength
+                    score:
+                      type: integer
+                      example: 5
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Validation Error
+        '401':
+          description: Connection Unauthorized!
+        '404':
+          description: Exercise Not Found
+        '500':
+          description: Internal Server Error
+    delete:
+      summary: Delete Exercise
+      description: This service allows the user to delete an exercise by ID.
+      operationId: exercise-delete
+      tags:
+        - Exercise
+      parameters:
+        - name: _id
+          in: path
+          description: ID of the exercise to delete
+          required: true
+          schema:
+            type: string
+            example: "64d5f8c8243c1f8f8d8e9e9b"
+      responses:
+        '200':
+          description: Exercise deleted successfully
+        '400':
+          description: Cannot delete exercise, it is used in participant workouts
+        '404':
+          description: Exercise not found
+        '500':
+          description: Internal Server Error  
+
+  "/exercise/category/{category_id}":
+    get:
+      summary: Get Exercises By Category
+      description: This service helps user to get all exercises by their categories
+      operationId: exercise-get-all-category
+      tags:
+      - Exercise
+      parameters:
+        - name: category_id
+          in: path
+          description: Enter Category ID
+          required: true
+          type: string
+      responses:
+        '200':
+          description: ok
+        '401':
+          description: Connection Unautherized!
+        '404':
+          description: Token Not found
+        '500':
+          description: Internal Server Error
+
+  "/workout/":
+    post:
+      summary: Create Workout
+      description: This server helps user to create workout
+      operationId: workout-create
+      tags:
+      - Workout
+      parameters:
+      - name: body
+        in: body
+        description: Path the object with exercise name, and exercises array
+        schema:
+          type: object
+          required:
+          - name
+          - exercises
+          - workoutInstructions
+          properties:
+            name:
+              type: string
+              example: Lower Back
+            workoutInstructions:
+              type: string
+              example: Workout Instructions
+            exercises:
+              type: array
+              items:
+                type: object
+                properties:
+                  exercise:
+                    type: string
+                    description: ID of the exercise
+                  reps:
+                    type: integer
+                    description: Number of repetitions for the exercise
+                    default: 2
+                  waitTime:
+                    type: integer
+                    description: Waiting time between sets (in seconds)
+                    default: 30
+                  exerciseInstructions:
+                    type: string
+                    description: Exercise Instructions
+              example:
+                - exercise: "Exercise1_id"
+                  sets: 3
+                  reps: 10
+                  waitTime: 45
+                  exerciseInstructions: instruction One
+                - exercise: "Exercise2_id"
+                  sets: 2
+                  reps: 12
+                  waitTime: 30
+                  exerciseInstructions: instruction Two
+      responses:
+        '200':
+          description: ok
+        '400':
+          description: Validation Error
+        '404':
+          description: Token Not Found
+        '500':
+          description: Internal Server Error
+    get:
+      summary: Get All Workout
+      description: This service helps user to get all workouts
+      operationId: workout-get-all
+      tags:
+      - Workout
+      responses:
+        '200':
+          description: ok
+        '400':
+          description: Validation Error
+        '404':
+          description: Token Not Found
+        '500':
+          description: Internal Server Error
+
+  "/workout/find":
+    get:
+      summary: Get Workout by Name
+      description: This API allows the user to retrieve a workout by its name for a specific trainer.
+      operationId: workout-getOne
+      tags:
+      - Workout
+      parameters:
+      - name: body
+        in: body
+        description: Object containing the workout name to fetch the workout details
+        schema:
+          type: object
+          required:
+          - name
+          properties:
+            name:
+              type: string
+              example: "Cardio Blast"
+      responses:
+        '200':
+          description: Workout retrieved successfully
+        '404':
+          description: No workout found
+        '500':
+          description: Internal Server Error
+
+  "/workout/{_id}":
+    put:
+      summary: Edit Workout
+      description: This API allows the user to update the workout details such as name, workout instructions, or exercises.
+      operationId: workout-edit
+      tags:
+        - Workout
+      parameters:
+        - name: _id
+          in: path
+          description: The ID of the workout to edit
+          required: true
+          type: string
+        - name: body
+          in: body
+          description: Object containing the workout fields to update
+          schema:
+            type: object
+            properties:
+              name:
+                type: string
+                example: "Strength Training"
+              workoutInstructions:
+                type: string
+                example: "Follow the instructions for a proper form."
+              exercises:
+                type: array
+                items:
+                  type: string
+                  example: ""
+      responses:
+        '200':
+          description: Workout updated successfully
+        '404':
+          description: Workout not found
+        '500':
+          description: Internal Server Error
+    delete:
+      summary: Delete Workout
+      description: This API deletes a workout by its ID.
+      operationId: workout-delete
+      tags:
+        - Workout
+      parameters:
+        - name: _id
+          in: path
+          required: true
+          description: The ID of the workout to delete
+          schema:
+            type: string
+            example: "64e3bba5b4f88a36e1f5d716"
+      responses:
+        '200':
+          description: Workout deleted successfully
+        '400':
+          description: Cannot delete workout as it is used in participant records
+        '404':
+          description: Workout not found
+        '500':
+          description: Internal Server Error
+
+  "/workout/get-workout-details/{_id}":        
+    get:
+      summary: Get Workout Details
+      description: This API retrieves workout details by its ID.
+      operationId: workout-getDetails
+      tags:
+        - Workout
+      parameters:
+        - name: _id
+          in: path
+          required: true
+          description: The ID of the workout to retrieve details for
+          type: string
+          example: "64e3bba5b4f88a36e1f5d716"
+      responses:
+        '201':
+          description: Successfully retrieved workout details
+        '404':
+          description: Workout not found
+        '500':
+          description: Internal Server Error
+
+  "/workout/generate-link":
+    post:
+      summary: Generate Workout Link
+      description: This service helps user to generate workout link
+      operationId: workout-generate-link
+      tags:
+      - Workout
+      parameters:
+      - name: body
+        in: body
+        description: Path the object with workout id
+        schema:
+          type: object
+          required:
+          - workout_id
+          properties:
+            workout_id:
+              type: string
+              example: Workout ID
+      responses:
+        '200':
+          description: ok
+        '400':
+          description: Validation Error
+        '404':
+          description: Token Not Found
+        '500':
+          description: Internal Server Error
+
+  "/program":
+    post:
+      summary: Create Program
+      description: This API allows a trainer to create a new program with a list of workouts, each having additional flags like `isOptional`, `isSideQuest`, `isBoss` and `isMiniGame`.
+      operationId: program-create
+      tags:
+      - Program
+      parameters:
+      - name: body
+        in: body
+        required: true
+        description: JSON object with program name and associated workouts
+        schema:
+          type: object
+          required:
+          - name
+          - workouts
+          properties:
+            name:
+              type: string
+              example: "Full Body Training"
+            workouts:
+              type: array
+              items:
+                type: object
+                required:
+                - workout
+                properties:
+                  workout:
+                    type: string
+                    description: ID of the workout
+                    example: "66d961df30c1a94c240b9a95"
+                  isOptional:
+                    type: boolean
+                    description: Whether the workout is optional
+                    example: false
+                  isSideQuest:
+                    type: boolean
+                    description: Whether the workout is a side quest
+                    example: true
+                  isBoss:
+                    type: boolean
+                    description: Whether the workout is a boss workout
+                    example: false
+                  isMiniGame:
+                    type: boolean
+                    description: Whether the workout is a mini game workout
+                    example: false
+      responses:
+        '201':
+          description: Program successfully created
+          schema:
+            type: object
+            properties:
+              _id:
+                type: string
+                example: "8d6b9a47-3f10-4f6e-bc8e-9e5a1c8a7a63"
+              name:
+                type: string
+                example: "Full Body Training"
+              trainer:
+                type: string
+                example: "64e3bba5b4f88a36e1f5d716"
+              workouts:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    workout:
+                      type: string
+                      example: "66d961df30c1a94c240b9a95"
+                    isOptional:
+                      type: boolean
+                      example: false
+                    isSideQuest:
+                      type: boolean
+                      example: true
+                    isBoss:
+                      type: boolean
+                      example: false
+                    isMiniGame:
+                      type: boolean
+                      example: false
+        '400':
+          description: Validation Error (e.g., program with this name exists, one or more workouts not found)
+        '500':
+          description: Internal Server Error
+
+    get:
+      summary: Get All Programs
+      description: This API retrieves all programs along with their associated workout names.
+      operationId: program-getAll
+      tags:
+      - Program
+      responses:
+        '200':
+          description: List of programs retrieved successfully
+          schema:
+            type: array
+            items:
+              type: object
+              properties:
+                _id:
+                  type: string
+                  example: "8d6b9a47-3f10-4f6e-bc8e-9e5a1c8a7a63"
+                name:
+                  type: string
+                  example: "Full Body Training"
+                trainer:
+                  type: string
+                  example: "64e3bba5b4f88a36e1f5d716"
+                workouts:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      workout:
+                        type: object
+                        properties:
+                          _id:
+                            type: string
+                            example: "64e3bba5b4f88a36e1f5d716"
+                          name:
+                            type: string
+                            example: "Leg Day Workout"
+        '500':
+          description: Internal Server Error
+
+  "/program/find/{_id}":
+    get:
+      summary: Get Program by ID
+      description: This API retrieves a specific program by its ID.
+      operationId: program-getOne
+      tags:
+      - Program
+      parameters:
+      - name: _id
+        in: path
+        required: true
+        description: The ID of the program to retrieve
+        type: string
+        example: "64e3bba5b4f88a36e1f5d716"
+      responses:
+        '200':
+          description: Program retrieved successfully
+          schema:
+            type: object
+            properties:
+              _id:
+                type: string
+                example: "64e3bba5b4f88a36e1f5d716"
+              name:
+                type: string
+                example: "Full Body Training"
+              trainer:
+                type: string
+                example: "64e3bba5b4f88a36e1f5d716"
+              workouts:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    workout:
+                      type: object
+                      properties:
+                        _id:
+                          type: string
+                          example: "64e3bba5b4f88a36e1f5d716"
+                        name:
+                          type: string
+                          example: "Leg Day Workout"
+        '404':
+          description: Program not found
+        '500':
+          description: Internal Server Error
+
+  "/program/{_id}":
+    put:
+      summary: Edit Program
+      description: This API allows the user to edit an existing program by its ID.
+      operationId: program-edit
+      tags:
+      - Program
+      parameters:
+      - name: _id
+        in: path
+        description: The ID of the program to update
+        required: true
+        schema:
+          type: string
+          example: "64e3bba5b4f88a36e1f5d716"
+      - name: body
+        in: body
+        description: Object containing the program fields to update
+        schema:
+          type: object
+          properties:
+            name:
+              type: string
+              example: "Updated Program Name"
+            workouts:
+              type: array
+              items:
+                type: object
+                properties:
+                  workout:
+                    type: string
+                    description: The ID of the workout to add
+                    example: "64e3bba5b4f88a36e1f5d716"
+      responses:
+        '200':
+          description: ok
+        '400':
+          description: Validation Error (e.g., duplicate workouts or exceeding workout limit)
+        '404':
+          description: Program not found
+        '500':
+          description: Internal Server Error
+
+    delete:
+      summary: Delete Program
+      description: This API deletes a program by its ID.
+      operationId: program-delete
+      tags:
+      - Program
+      parameters:
+      - name: _id
+        in: path
+        description: The ID of the program to delete
+        required: true
+        schema:
+          type: string
+          example: "64e3bba5b4f88a36e1f5d716"
+      responses:
+        '200':
+          description: Program deleted successfully
+        '404':
+          description: Program not found
+        '500':
+          description: Internal Server Error
+
+  "/program/publish/{_id}":
+    put:
+      summary: Publish Program
+      description: This API publishes an existing program by setting its `isPublished` status to true. Only the trainer who owns the program can perform this action.
+      operationId: program-publish
+      tags:
+        - Program
+      parameters:
+        - name: _id
+          in: path
+          description: The ID of the program to publish
+          required: true
+          schema:
+            type: string
+            example: "64e3bba5b4f88a36e1f5d716"
+      responses:
+        '201':
+          description: Program successfully published
+        '404':
+          description: Program not found
+        '500':
+          description: Internal Server Error
+
+  "/program/get-all-for-trainer":
+    get:
+      summary: Get All Programs for Trainer
+      description: This API retrieves all programs created by the logged-in trainer, including the names of associated workouts.
+      operationId: get-all-programs-for-trainer
+      tags:
+      - Program
+      responses:
+        '200':
+          description: Successfully retrieved all programs for the trainer
+          schema:
+            type: array
+            items:
+              type: object
+              properties:
+                _id:
+                  type: string
+                  example: "64e3bba5b4f88a36e1f5d716"
+                name:
+                  type: string
+                  example: "My Training Program"
+                workouts:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      workout:
+                        type: object
+                        properties:
+                          _id:
+                            type: string
+                            example: "64e3bba5b4f88a36e1f5d716"
+                          name:
+                            type: string
+                            example: "Cardio Workout"
+        '500':
+          description: Internal Server Error
+
+  "/program/get-unique-code/{_id}":
+    get:
+      summary: Get Program Unique Code
+      description: This API retrieves the unique code for a specific program by its ID.
+      operationId: program-get-unique-code
+      tags:
+        - Program
+      parameters:
+        - name: _id
+          in: path
+          description: The ID of the program to retrieve the unique code for
+          required: true
+          schema:
+            type: string
+            example: "64e3bba5b4f88a36e1f5d716"
+      responses:
+        '200':
+          description: Successfully retrieved program's unique code
+        '404':
+          description: Program not found
+        '500':
+          description: Internal Server Error
+
+  "/program/generate-link":
+    post:
+      summary: Generate Program Link
+      description: This service helps user to generate Program link
+      operationId: program-generate-link
+      tags:
+      - Program
+      parameters:
+      - name: body
+        in: body
+        description: Path the object with program id
+        schema:
+          type: object
+          required:
+          - program_id
+          properties:
+            program_id:
+              type: string
+              example: Program ID
+      responses:
+        '200':
+          description: ok
+        '400':
+          description: Validation Error
+        '404':
+          description: Token Not Found
+        '500':
+          description: Internal Server Error
+
+  "/participant/join":
+    post:
+      summary: Join a Program
+      description: This service allows a trainee to join an existing program using a unique code.
+      operationId: join-program
+      tags:
+      - Participant
+      parameters:
+      - name: body
+        in: body
+        description: Provide the object with the unique code to join the program
+        schema:
+          type: object
+          required:
+          - uniqueCode
+          properties:
+            uniqueCode:
+              type: string
+              example: Unique Program Code
+      responses:
+        '201':
+          description: Successfully joined the program
+        '400':
+          description: Validation Error (e.g. Trainee trying to join their own program or already joined)
+        '404':
+          description: Program Not Found
+        '500':
+          description: Internal Server Error
+              
+  "/participant/":
+    get:
+      summary: Get All Joined Programs by Trainee
+      description: This service helps the user to retrieve all programs the trainee has joined, along with the workouts.
+      operationId: get-all-joined-programs
+      tags:
+      - Participant
+      responses:
+        '200':
+          description: Successfully retrieved all joined programs
+        '400':
+          description: Validation Error
+        '404':
+          description: Not Found
+        '500':
+          description: Internal Server Error
+
+  "/participant/find":
+    post:
+      summary: Get Participant by Trainee ID
+      description: This service allows the user to retrieve a participant's details by providing the trainee ID.
+      operationId: get-participant-by-trainee-id
+      tags:
+      - Participant
+      parameters:
+      - name: body
+        in: body
+        description: Provide the object with the trainee ID
+        schema:
+          type: object
+          required:
+          - traineeId
+          properties:
+            traineeId:
+              type: string
+              example: Trainee ID
+      responses:
+        '200':
+          description: Successfully retrieved participant details
+        '404':
+          description: No Participant Found
+        '500':
+          description: Internal Server Error
+
+  "/participant/{_id}":
+    put:
+      summary: Edit Participant's Workouts
+      description: This API allows a participant to add new workouts and exercises. It checks for any conflicts with existing exercises in the participant's current workouts before adding the new data.
+      operationId: editParticipantWorkouts
+      tags:
+        - Participant
+      parameters:
+        - name: _id
+          in: path
+          description: The ID of the participant to edit
+          required: true
+          schema:
+            type: string
+            example: "64e3bba5b4f88a36e1f5d716"
+        - name: body
+          in: body
+          description: Object containing the workout and exercise details to update
+          required: true
+          schema:
+            type: object
+            properties:
+              workouts:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    workout:
+                      type: string
+                      description: ID of the workout
+                      example: "64e3bba5b4f88a36e1f5d717"
+                    exercises:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          exercise:
+                            type: string
+                            description: ID of the exercise
+                            example: "64e3bba5b4f88a36e1f5d718"
+                          videoUrls:
+                            type: array
+                            description: Optional list of video URLs for the exercise
+                            items:
+                              type: string
+                            example:
+                              - "https://video.example.com/exercise1.mp4"
+                              - "https://video.example.com/exercise2.mp4"
+      responses:
+        '201':
+          description: Participant's workouts updated successfully
+        '400':
+          description: Validation error, such as when an exercise already exists in the workout or when workout data is missing
+        '404':
+          description: Participant not found
+        '500':
+          description: Internal Server Error
+    delete:
+      summary: Delete a Participant
+      description: This service allows the user to delete a participant by their ID.
+      operationId: delete-participant
+      tags:
+      - Participant
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: The ID of the participant to delete
+        type: string
+        example: Participant ID
+      responses:
+        '200':
+          description: Participant deleted successfully
+        '404':
+          description: Participant not found
+        '500':
+          description: Internal Server Error
+
+  "/participant/workout/{workout_id}":
+    get:
+      summary: Get All Workout participants
+      description: This service helps user to get all workout Participant
+      operationId: get-workout-participants
+      tags:
+      - Participant
+      parameters:
+      - name: workout_id
+        in: path
+        description: Enter Wokrout ID
+        required: true
+        type: string
+      responses:
+        '200':
+          description: ok
+        '400':
+          description: Validation Error
+        '404':
+          description: Token Not Found
+        '500':
+          description: Internal Server Error
+
+  "/participant/review-exercise/{_id}":
+    put:
+      summary: Review Exercise
+      description: This API allows a Participant to review an exercise, providing feedback, rating, and other details.
+      operationId: exercise-review
+      tags:
+      - Participant
+      parameters:
+      - name: _id
+        in: path
+        description: ID of the Participant whose exercise is being reviewed
+        required: true
+        schema:
+          type: string
+          example: "64e3bba5b4f88a36e1f5d716"
+      - name: body
+        in: body
+        description: Object containing the details of the exercise review
+        required: true
+        schema:
+          type: object
+          properties:
+            workoutId:
+              type: string
+              example: "64e3bba5b4f88a36e1f5d717"
+            exerciseId:
+              type: string
+              example: "64e3bba5b4f88a36e1f5d717"
+            feedback:
+              type: string
+              example: "Great exercise, really helped with flexibility."
+            feedbackMedia:
+              type: string
+              example: "media_url_here"
+            rating:
+              type: integer
+              example: 4
+      responses:
+        '201':
+          description: Exercise review submitted successfully
+        '400':
+          description: Bad Request, e.g., missing required fields or invalid input
+        '404':
+          description: Trainee or Exercise not found
+        '500':
+          description: Internal Server Error
+
+  "/participant/review-workout/{_id}/{workoutId}":
+    put:
+      summary: Review Workout
+      description: This API allows a participant to review their workout by updating the workout status based on the completion of exercises.
+      operationId: workout-review
+      tags:
+      - Participant
+      parameters:
+      - name: _id
+        in: path
+        description: ID of the participant whose workout is being reviewed
+        required: true
+        schema:
+          type: string
+          example: "64e3bba5b4f88a36e1f5d716"
+      - name: workoutId
+        in: path
+        description: ID of the specific workout to be reviewed
+        required: true
+        schema:
+          type: string
+          example: "66d961df30c1a94c240b9a95"
+      responses:
+        '201':
+          description: Workout review updated successfully
+        '404':
+          description: Participant or workout not found
+        '500':
+          description: Internal Server Error
+                   
+  "/participant/status/{status}":
+    get:
+      summary: Get Shared Workouts By Status
+      description: This service helps user to get all shared workouts by their statuses the statuses can be pending completed
+      operationId: get-status-workout
+      tags:
+      - Participant
+      parameters:
+      - name: status
+        in: path
+        description: Enter Status i.e pending, start, completed
+        required: true
+        type: string
+      responses:
+        '200':
+          description: ok
+        '400':
+          description: Validation Error
+        '404':
+          description: Token Not Found
+        '500':
+          description: Internal Server Error
+          
+  "/participant/submit-workout/{_id}":
+    put:
+      summary: Submit Workout
+      description: This API allows a trainee to submit their workout for review by updating the workout status to 'in-review'.
+      operationId: workout-submit
+      tags:
+      - Participant
+      parameters:
+      - name: _id
+        in: path
+        description: ID of the trainee whose workout is being submitted
+        required: true
+        schema:
+          type: string
+          example: "64e3bba5b4f88a36e1f5d716"
+      - name: body
+        in: body
+        description: Object containing the ID of the workout being submitted
+        required: true
+        schema:
+          type: object
+          properties:
+            workoutId:
+              type: string
+              example: "64e3bba5b4f88a36e1f5d717"
+      responses:
+        '201':
+          description: Workout submitted successfully
+        '400':
+          description: Bad Request - Participant status is already in review
+        '404':
+          description: Participant not found
+        '500':
+          description: Internal Server Error
+
+  "/participant/participant-list/{program_id}":
+    get:
+      summary: Get List of participants for a Program
+      description: Retrieves a list of participants who have completed workouts associated with a specific program, including their completed workout count and average rating.
+      operationId: get-participant-List
+      tags:
+      - Participant
+      parameters:
+      - name: program_id
+        in: path
+        required: true
+        description: The ID of the program to retrieve participants for.
+        schema:
+          type: string
+      responses:
+        '201':
+          description: Successfully retrieved the list of participants.
+        '404':
+          description: Program not found.
+        '500':
+          description: Internal Server Error.
+
+  "/participant/participant-review":
+    get:
+      summary: Get participant Review List
+      description: This API retrieves a list of participants who have their status set to 'in-review', including their associated programs and details.
+      operationId: participant-review
+      tags:
+      - Participant
+      responses:
+        '201':
+          description: Successfully retrieved participant review list
+        '500':
+          description: Internal Server Error
+
+  "/participant/participant-profile/{user_id}":
+    get:
+      summary: Get participant Profile
+      description: Retrieves the profile of a participant, including their completed workouts, overall rating, workout history, and pending reviews.
+      operationId: get-participant-Profile
+      tags:
+      - Participant
+      parameters:
+      - name: user_id
+        in: path
+        required: true
+        description: The ID of the trainee.
+        schema:
+          type: string
+      responses:
+        '201':
+          description: Successfully retrieved the participant profile.
+        '404':
+          description: Participant or workouts not found.
+        '500':
+          description: Internal Server Error.
+
+  "/participant/trainer-stats/{user_id}":
+    get:
+      summary: Get Trainer Statistics
+      description: Retrieves statistics for a trainer, including the total number of workouts created, the total number of trainees, and the average rating given by trainees.
+      operationId: getTrainerStats
+      tags:
+        - Trainer
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          description: The ID of the trainer to retrieve statistics for.
+          schema:
+            type: string
+      responses:
+        '201':
+          description: Successfully retrieved the trainer statistics.
+        '404':
+          description: Trainer not found or not a trainer.
+        '500':
+          description: Internal Server Error.
+
+  "/participant/programs-joined":
+    get:
+      summary: Get all Programs joined by participants
+      description: This API retrieves a list of programs joined by participants. The list includes participants' details along with the program information.
+      operationId: programs-joined-by-participants
+      tags:
+      - Participant
+      responses:
+        '201':
+          description: Successfully retrieved participants of the programs
+        '404':
+          description: No programs found for the trainer
+        '500':
+          description: Internal Server Error
+
+  "/participant/update-fight-status/{participantId}":
+    put:
+      summary: Update Fight Status
+      description: Updates the status of a workout for a participant in a program.
+      operationId: updateStatusOfFight
+      tags:
+        - Participant
+      parameters:
+        - name: participantId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: The ID of the participant whose workout status is being updated.
+        - name: body
+          in: body
+          description: The ID and status of the workout to update.
+          required: true
+          schema:
+            type: object
+            properties:
+              workoutId:
+                type: string
+                example: "64e3bba5b4f88a36e1f5d717"
+              status:
+                type: string
+                description: The new status of the workout.
+                enum: ["in-review", "completed", "rejected"]
+                example: "completed"
+      responses:
+        "200":
+          description: Status updated successfully
+        "400":
+          description: Bad Request - Invalid status or workout not found
+        "401":
+          description: Unauthorized - Authentication required
+        "404":
+          description: Not Found - Participant or workout not found
+        "500":
+          description: Internal Server Error
+
+  "/participant/is-workout-completed":
+    get:
+      summary: Check and Reset Workout Completion Status
+      description: This API checks if the user's workout is completed. If `isWorkoutCompleted` is `true`, it resets it to `false` and returns a success message.
+      operationId: checkWorkoutCompletion
+      tags:
+      - Participant
+      responses:
+        '200':
+          description: Successfully checked workout completion status.
+        '404':
+          description: User not found.
+        '500':
+          description: Internal Server Error.
+        
+definitions:
+  successUser:
+    type: object
+    properties:
+      data:
+        type: object
+        properties:
+          _id:
+            type: integer
+            format: int64
+            example: 5ac9222e4a73822ca4883b4b
+          username:
+            type: string
+            example: umershehzad1
+          email:
+            type: string
+            example: umershehzad.st@gmail.com
+          phone:
+            type: string
+            example: '090078601'
+          address:
+            type: string
+            example: ''
+          image:
+            type: string
+            example: ''
+          xp:
+            type: number
+            example: 1
+          threshold:
+            type: number
+            example: 50
+          rank:
+            type: number
+            example: 1
+          speciality:
+            type: string
+            example: ''
+          roles:
+            type: array
+            items:
+              type: string
+              example: user
+          token:
+            type: string
+            example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJfaWQiOiI1YWM5MjIyZTRhNzM4MjJjYTQ4ODNiNGIiLCJuYW1lIjoidW1lciIsImVtYWlsIjoic2hhaHphZC5udDFAZ21haWwuY29tIiwicm9sZXMiOlsidXNlciJdLCJsb2NhdGlvbiI6eyJjb29yZGluYXRlcyI6eyJsbmciOiItODQuMzc4OSIsImxhdCI6IjMzLjc0ODkifSwiY291bnRyeSI6IlVuaXRlZCBTdGF0ZXMiLCJjaXR5IjoiQXRsYW50YSJ9LCJhdmF0YXIiOiIiLCJpYXQiOjE1MjMxMzA5MjZ9.OYfNI7A-EFjQXjXGtgNiIsx388-41LSCPsrrBh2oEUQ
