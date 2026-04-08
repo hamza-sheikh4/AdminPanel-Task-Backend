@@ -1,8 +1,7 @@
 'use strict'
 
-let jwt = require('jsonwebtoken');
-let mongoose = require('mongoose');
-let User = mongoose.model('User');
+let jwt    = require('jsonwebtoken');
+let prisma = require('../app/Traits/PrismaClient');
 
 const base64id = require('base64id')
 
@@ -58,14 +57,13 @@ io.use(function(socket, next){
             return next(new Error('Authentication error'));
         }
 
-        User.findById(decoded._id, function(err, user){
-            
-            if(err){
-                return next(new Error('Authentication error'));
-            }
+        prisma.user.findUnique({ where: { id: decoded.id } })
+          .then(user => {
+            if (!user) return next(new Error('Authentication error'));
             socket.decoded = decoded;
             next();
-        })
+          })
+          .catch(() => next(new Error('Authentication error')));
         
     });
 }).on('connect', function(socket){

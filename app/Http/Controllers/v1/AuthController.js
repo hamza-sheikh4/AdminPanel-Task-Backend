@@ -1,8 +1,6 @@
-'user strict'
+'use strict'
 
 let jwt = require('jsonwebtoken');
-const mongoose = require('mongoose');
-const User = mongoose.model('User');
 
 let config = {}
 config.app = require('../../../../config/app');

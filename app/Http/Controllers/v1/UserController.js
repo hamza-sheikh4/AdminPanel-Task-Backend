@@ -1,9 +1,8 @@
 'use strict'
 
-const mongoose = require('mongoose');
-const User = mongoose.model('User');
+const prisma = require('../../../Traits/PrismaClient');
 
-const jwt = require('jsonwebtoken');
+const jwt    = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 
 let config = {};
@@ -23,7 +22,7 @@ const json = require('../../../Traits/ApiResponser');
 
 const createToken = (user) => {
   return jwt.sign({
-    _id:   user._id,
+    id:    user.id,
     email: user.email,
     role:  user.role,
   }, config.app.key, { expiresIn: JWT_EXPIRES_IN });
@@ -42,7 +41,7 @@ const o = {};
 
 o.signup = async (req, res, next) => {
   try {
-    const existing = await User.findOne({ email: req.body.email });
+    const existing = await prisma.user.findUnique({ where: { email: req.body.email } });
 
     if (existing) {
       return json.errorResponse(res, 'Email already in use.', 409);
@@ -50,17 +49,16 @@ o.signup = async (req, res, next) => {
 
     const password = bcrypt.hashSync(req.body.password, 10);
 
-    let user = new User({
-      fullName: req.body.fullName,
-      email:    req.body.email,
-      phone:    req.body.phone || '',
-      password: password,
+    const user = await prisma.user.create({
+      data: {
+        fullName: req.body.fullName,
+        email:    req.body.email,
+        phone:    req.body.phone || '',
+        password: password,
+      },
     });
 
-    user = await user.save();
-
-    const data = { ...user._doc };
-    delete data.password;
+    const { password: _pw, ...data } = user;
     data.token = createToken(user);
 
     json.successResponse(res, data, 201);
@@ -81,7 +79,7 @@ o.signup = async (req, res, next) => {
 
 o.login = async (req, res, next) => {
   try {
-    const user = await User.findOne({ email: req.body.email }).select('+password');
+    const user = await prisma.user.findUnique({ where: { email: req.body.email } });
 
     if (!user) {
       return json.errorResponse(res, 'Invalid email or password.', 401);
@@ -93,8 +91,7 @@ o.login = async (req, res, next) => {
       return json.errorResponse(res, 'Invalid email or password.', 401);
     }
 
-    const data = { ...user._doc };
-    delete data.password;
+    const { password: _pw, ...data } = user;
     data.token = createToken(user);
 
     json.successResponse(res, data);
@@ -115,7 +112,14 @@ o.login = async (req, res, next) => {
 
 o.me = async (req, res, next) => {
   try {
-    const user = await User.findById(req.decoded._id);
+    const user = await prisma.user.findUnique({
+      where: { id: req.decoded.id },
+      select: {
+        id: true, fullName: true, email: true,
+        phone: true, image: true, role: true,
+        createdAt: true, updatedAt: true,
+      },
+    });
 
     if (!user) {
       return json.errorResponse(res, 'User not found.', 404);
@@ -139,18 +143,22 @@ o.me = async (req, res, next) => {
 
 o.edit = async (req, res, next) => {
   try {
-    const fields = {};
+    const data = {};
 
-    if (req.body.fullName) fields.fullName = req.body.fullName;
-    if (req.body.phone)    fields.phone    = req.body.phone;
-    if (req.body.image)    fields.image    = req.body.image;
-    if (req.body.password) fields.password = bcrypt.hashSync(req.body.password, 10);
+    if (req.body.fullName) data.fullName = req.body.fullName;
+    if (req.body.phone)    data.phone    = req.body.phone;
+    if (req.body.image)    data.image    = req.body.image;
+    if (req.body.password) data.password = bcrypt.hashSync(req.body.password, 10);
 
-    const user = await User.findByIdAndUpdate(
-      req.decoded._id,
-      { $set: fields },
-      { new: true }
-    );
+    const user = await prisma.user.update({
+      where: { id: req.decoded.id },
+      data,
+      select: {
+        id: true, fullName: true, email: true,
+        phone: true, image: true, role: true,
+        createdAt: true, updatedAt: true,
+      },
+    });
 
     json.successResponse(res, user);
 
@@ -172,19 +180,28 @@ o.getAll = async (req, res, next) => {
   try {
     const { search, role, page = 1, limit = 50 } = req.query;
 
-    const filter = {};
-    if (role)   filter.role = role;
-    if (search) filter.$or  = [
-      { fullName: { $regex: search, $options: 'i' } },
-      { email:    { $regex: search, $options: 'i' } },
-    ];
+    const where = {};
+    if (role) where.role = role;
+    if (search) {
+      where.OR = [
+        { fullName: { contains: search, mode: 'insensitive' } },
+        { email:    { contains: search, mode: 'insensitive' } },
+      ];
+    }
 
     const skip  = (Number(page) - 1) * Number(limit);
-    const total = await User.countDocuments(filter);
-    const users = await User.find(filter)
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(Number(limit));
+    const total = await prisma.user.count({ where });
+    const users = await prisma.user.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      skip,
+      take: Number(limit),
+      select: {
+        id: true, fullName: true, email: true,
+        phone: true, image: true, role: true,
+        createdAt: true, updatedAt: true,
+      },
+    });
 
     json.successResponse(res, { users, total, page: Number(page) });
 
@@ -204,11 +221,11 @@ o.getAll = async (req, res, next) => {
 
 o.remove = async (req, res, next) => {
   try {
-    if (String(req.params.id) === String(req.decoded._id)) {
+    if (Number(req.params.id) === req.decoded.id) {
       return json.errorResponse(res, 'You cannot delete your own account.', 400);
     }
 
-    const user = await User.findByIdAndDelete(req.params.id);
+    const user = await prisma.user.delete({ where: { id: Number(req.params.id) } });
 
     if (!user) {
       return json.errorResponse(res, 'User not found.', 404);

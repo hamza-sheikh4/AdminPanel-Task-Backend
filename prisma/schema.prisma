@@ -1,0 +1,82 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/*
+|--------------------------------------------------------------------------
+| User
+|--------------------------------------------------------------------------
+*/
+
+model User {
+  id        Int        @id @default(autoincrement())
+  fullName  String
+  email     String     @unique
+  password  String
+  phone     String     @default("")
+  image     String     @default("")
+  role      Role       @default(user)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  employees Employee[]
+  devices   Device[]
+}
+
+enum Role {
+  user
+  admin
+}
+
+/*
+|--------------------------------------------------------------------------
+| Employee
+|--------------------------------------------------------------------------
+*/
+
+model Employee {
+  id        Int      @id @default(autoincrement())
+  adminId   Int
+  fullName  String
+  email     String   @unique
+  phone     String   @default("")
+  deviceId  Int?     @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  admin  User    @relation(fields: [adminId], references: [id])
+  device Device? @relation(fields: [deviceId], references: [id])
+}
+
+/*
+|--------------------------------------------------------------------------
+| Device
+|--------------------------------------------------------------------------
+*/
+
+model Device {
+  id           Int          @id @default(autoincrement())
+  adminId      Int
+  deviceName   String
+  serialNumber String       @unique
+  warranty     String       @default("")
+  expiry       String       @default("")
+  cost         String       @default("")
+  image        String       @default("")
+  status       DeviceStatus @default(active)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  admin    User      @relation(fields: [adminId], references: [id])
+  employee Employee?
+}
+
+enum DeviceStatus {
+  active
+  inactive
+}

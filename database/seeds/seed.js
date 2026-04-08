@@ -6,34 +6,19 @@
 |--------------------------------------------------------------------------
 | Seeds two admin users, each with their own devices and employees.
 |
-| Admin 1 — admin1@example.com : 5 devices, 8 employees
-| Admin 2 — admin2@example.com : 3 devices, 6 employees
+| Admin 1 — admin1@example.com : Admin1234!
+| Admin 2 — admin2@example.com : Admin1234!
 |
-| Run: node backend/database/seeds/seed.js
-|      (from the project root, with .env in backend/)
+| Run: node database/seeds/seed.js  (from inside backend/)
 |
 */
 
-require('dotenv').config({ path: require('path').join(__dirname, '../../.env') });
+require('dotenv').config();
 
-const mongoose = require('mongoose');
-const bcrypt   = require('bcryptjs');
+const { PrismaClient } = require('@prisma/client');
+const bcrypt           = require('bcryptjs');
 
-// Register models
-require('../../bootstrap/cache/services');
-
-const User     = mongoose.model('User');
-const Device   = mongoose.model('Device');
-const Employee = mongoose.model('Employee');
-
-/*
-|--------------------------------------------------------------------------
-| DB Connection
-|--------------------------------------------------------------------------
-*/
-
-const db = require('../../config/database').mongodb;
-const uri = `mongodb://${db.username}:${encodeURIComponent(db.password)}@${db.host}:${db.port}/${db.database}?authSource=${db.authSource}`;
+const prisma = new PrismaClient();
 
 /*
 |--------------------------------------------------------------------------
@@ -55,14 +40,10 @@ const ADMINS = [
       { deviceName: 'Samsung 27" 4K',   serialNumber: 'SN-A1005', warranty: '2026-01-15', expiry: '2028-01-15', cost: '649'  },
     ],
     employees: [
-      { fullName: 'Alice Johnson',  email: 'alice.johnson@corp.com',  phone: '555-0101' },
-      { fullName: 'Bob Martinez',   email: 'bob.martinez@corp.com',   phone: '555-0102' },
-      { fullName: 'Carol White',    email: 'carol.white@corp.com',    phone: '555-0103' },
-      { fullName: 'David Lee',      email: 'david.lee@corp.com',      phone: '555-0104' },
-      { fullName: 'Eva Green',      email: 'eva.green@corp.com',      phone: '555-0105' },
-      { fullName: 'Frank Brown',    email: 'frank.brown@corp.com',    phone: '555-0106' },
-      { fullName: 'Grace Kim',      email: 'grace.kim@corp.com',      phone: '555-0107' },
-      { fullName: 'Henry Scott',    email: 'henry.scott@corp.com',    phone: '555-0108' },
+      { fullName: 'Alice Johnson', email: 'alice.johnson@corp.com', phone: '555-0101' },
+      { fullName: 'Bob Martinez',  email: 'bob.martinez@corp.com',  phone: '555-0102' },
+      { fullName: 'Carol White',   email: 'carol.white@corp.com',   phone: '555-0103' },
+      { fullName: 'David Lee',     email: 'david.lee@corp.com',     phone: '555-0104' },
     ],
   },
   {
@@ -79,9 +60,6 @@ const ADMINS = [
       { fullName: 'Isla Davis',    email: 'isla.davis@firm.com',    phone: '555-0201' },
       { fullName: 'Jack Wilson',   email: 'jack.wilson@firm.com',   phone: '555-0202' },
       { fullName: 'Karen Taylor',  email: 'karen.taylor@firm.com',  phone: '555-0203' },
-      { fullName: 'Liam Anderson', email: 'liam.anderson@firm.com', phone: '555-0204' },
-      { fullName: 'Mia Thomas',    email: 'mia.thomas@firm.com',    phone: '555-0205' },
-      { fullName: 'Noah Jackson',  email: 'noah.jackson@firm.com',  phone: '555-0206' },
     ],
   },
 ];
@@ -93,41 +71,39 @@ const ADMINS = [
 */
 
 async function seedAdmin(adminData) {
-  const { devices: deviceList, employees: employeeList, ...userFields } = adminData;
+  const { devices: deviceList, employees: employeeList, password, ...userFields } = adminData;
 
   // Upsert admin user
-  let admin = await User.findOne({ email: userFields.email });
+  let admin = await prisma.user.findUnique({ where: { email: userFields.email } });
 
   if (admin) {
     console.log(`  [skip] Admin already exists: ${userFields.email}`);
   } else {
-    const password = bcrypt.hashSync(userFields.password, 10);
-    admin = await User.create({ ...userFields, password });
+    admin = await prisma.user.create({
+      data: { ...userFields, password: bcrypt.hashSync(password, 10) },
+    });
     console.log(`  [ok] Created admin: ${userFields.email}`);
   }
 
   // Clear existing devices and employees owned by this admin to avoid duplicates
-  await Device.deleteMany({ adminId: admin._id });
-  await Employee.deleteMany({ adminId: admin._id });
+  await prisma.device.deleteMany({ where: { adminId: admin.id } });
+  await prisma.employee.deleteMany({ where: { adminId: admin.id } });
 
   // Create employees
-  const employees = await Employee.insertMany(
-    employeeList.map((e) => ({ ...e, adminId: admin._id }))
-  );
-  console.log(`  [ok] Created ${employees.length} employees`);
+  await prisma.employee.createMany({
+    data: employeeList.map((e) => ({ ...e, adminId: admin.id })),
+  });
+  console.log(`  [ok] Created ${employeeList.length} employees`);
 
   // Create devices
-  const devices = await Device.insertMany(
-    deviceList.map((d) => ({ ...d, adminId: admin._id, status: 'active' }))
-  );
-  console.log(`  [ok] Created ${devices.length} devices`);
-
-  return { admin, devices, employees };
+  await prisma.device.createMany({
+    data: deviceList.map((d) => ({ ...d, adminId: admin.id, status: 'active' })),
+  });
+  console.log(`  [ok] Created ${deviceList.length} devices`);
 }
 
 async function run() {
-  await mongoose.connect(uri);
-  console.log('Connected to MongoDB\n');
+  console.log('Connecting to database...\n');
 
   for (const adminData of ADMINS) {
     console.log(`Seeding: ${adminData.fullName}`);
@@ -136,10 +112,11 @@ async function run() {
   }
 
   console.log('Seed complete.');
-  await mongoose.disconnect();
+  await prisma.$disconnect();
 }
 
 run().catch((err) => {
   console.error(err);
+  prisma.$disconnect();
   process.exit(1);
 });

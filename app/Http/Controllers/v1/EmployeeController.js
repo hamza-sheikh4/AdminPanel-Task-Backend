@@ -1,17 +1,14 @@
 'use strict'
 
-const mongoose = require('mongoose');
-const Employee = mongoose.model('Employee');
-const Device = mongoose.model('Device');
-
-const json = require('../../../Traits/ApiResponser');
+const prisma = require('../../../Traits/PrismaClient');
+const json   = require('../../../Traits/ApiResponser');
 
 /*
 |--------------------------------------------------------------------------
 | Employee Controller
 |--------------------------------------------------------------------------
 | Handles CRUD operations for employees.
-| All operations are scoped to the authenticated admin (req.decoded._id).
+| All operations are scoped to the authenticated admin (req.decoded.id).
 |
 */
 
@@ -28,7 +25,10 @@ let o = {};
 
 o.get = async (req, res, next) => {
   try {
-    const employees = await Employee.find({ adminId: req.decoded._id }).sort({ createdAt: -1 });
+    const employees = await prisma.employee.findMany({
+      where:   { adminId: req.decoded.id },
+      orderBy: { createdAt: 'desc' },
+    });
     json.successResponse(res, employees);
   } catch (e) {
     next(e);
@@ -46,17 +46,19 @@ o.get = async (req, res, next) => {
 
 o.create = async (req, res, next) => {
   try {
-    const existing = await Employee.findOne({ email: req.body.email });
+    const existing = await prisma.employee.findUnique({ where: { email: req.body.email } });
 
     if (existing) {
       return json.errorResponse(res, 'Email already in use.', 409);
     }
 
-    const employee = await Employee.create({
-      adminId: req.decoded._id,
-      fullName: req.body.fullName,
-      email: req.body.email,
-      phone: req.body.phone || '',
+    const employee = await prisma.employee.create({
+      data: {
+        adminId:  req.decoded.id,
+        fullName: req.body.fullName,
+        email:    req.body.email,
+        phone:    req.body.phone || '',
+      },
     });
 
     json.successResponse(res, employee, 201);
@@ -76,28 +78,33 @@ o.create = async (req, res, next) => {
 
 o.update = async (req, res, next) => {
   try {
-    const fields = {};
+    const data = {};
 
-    if (req.body.fullName !== undefined) fields.fullName = req.body.fullName;
-    if (req.body.phone !== undefined) fields.phone = req.body.phone;
+    if (req.body.fullName !== undefined) data.fullName = req.body.fullName;
+    if (req.body.phone    !== undefined) data.phone    = req.body.phone;
 
     if (req.body.email !== undefined) {
-      const conflict = await Employee.findOne({ email: req.body.email, _id: { $ne: req.params.id } });
+      const conflict = await prisma.employee.findFirst({
+        where: { email: req.body.email, NOT: { id: Number(req.params.id) } },
+      });
       if (conflict) {
         return json.errorResponse(res, 'Email already in use.', 409);
       }
-      fields.email = req.body.email;
+      data.email = req.body.email;
     }
 
-    const employee = await Employee.findOneAndUpdate(
-      { _id: req.params.id, adminId: req.decoded._id },
-      { $set: fields },
-      { new: true }
-    );
+    const scoped = await prisma.employee.findFirst({
+      where: { id: Number(req.params.id), adminId: req.decoded.id },
+    });
 
-    if (!employee) {
+    if (!scoped) {
       return json.errorResponse(res, 'Employee not found.', 404);
     }
+
+    const employee = await prisma.employee.update({
+      where: { id: Number(req.params.id) },
+      data,
+    });
 
     json.successResponse(res, employee);
   } catch (e) {
@@ -117,16 +124,17 @@ o.update = async (req, res, next) => {
 
 o.delete = async (req, res, next) => {
   try {
-    const employee = await Employee.findOneAndDelete({ _id: req.params.id, adminId: req.decoded._id });
+    const employee = await prisma.employee.findFirst({
+      where: { id: Number(req.params.id), adminId: req.decoded.id },
+    });
 
     if (!employee) {
       return json.errorResponse(res, 'Employee not found.', 404);
     }
 
-    // Unassign device if one was linked to this employee
-    if (employee.deviceId) {
-      await Device.findByIdAndUpdate(employee.deviceId, { $set: { employeeId: null } });
-    }
+    // Employee.deviceId is the FK — deleting the employee row is sufficient;
+    // Device has no reciprocal FK column to clear.
+    await prisma.employee.delete({ where: { id: Number(req.params.id) } });
 
     json.successResponse(res, { message: 'Employee deleted successfully.' });
   } catch (e) {

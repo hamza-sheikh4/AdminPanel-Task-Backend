@@ -1,17 +1,14 @@
 'use strict'
 
-const mongoose = require('mongoose');
-const Device = mongoose.model('Device');
-const Employee = mongoose.model('Employee');
-
-const json = require('../../../Traits/ApiResponser');
+const prisma = require('../../../Traits/PrismaClient');
+const json   = require('../../../Traits/ApiResponser');
 
 /*
 |--------------------------------------------------------------------------
 | Device Controller
 |--------------------------------------------------------------------------
 | Handles CRUD operations for devices and employee assignment.
-| All operations are scoped to the authenticated admin (req.decoded._id).
+| All operations are scoped to the authenticated admin (req.decoded.id).
 |
 */
 
@@ -25,7 +22,10 @@ let o = {};
 
 o.get = async (req, res, next) => {
   try {
-    const devices = await Device.find({ adminId: req.decoded._id }).sort({ createdAt: -1 });
+    const devices = await prisma.device.findMany({
+      where:   { adminId: req.decoded.id },
+      orderBy: { createdAt: 'desc' },
+    });
     json.successResponse(res, devices);
   } catch (e) {
     next(e);
@@ -40,20 +40,22 @@ o.get = async (req, res, next) => {
 
 o.create = async (req, res, next) => {
   try {
-    const existing = await Device.findOne({ serialNumber: req.body.serialNumber });
+    const existing = await prisma.device.findUnique({ where: { serialNumber: req.body.serialNumber } });
 
     if (existing) {
       return json.errorResponse(res, 'Serial number already exists.', 409);
     }
 
-    const device = await Device.create({
-      adminId: req.decoded._id,
-      deviceName: req.body.deviceName,
-      serialNumber: req.body.serialNumber,
-      warranty: req.body.warranty || '',
-      expiry: req.body.expiry || '',
-      cost: req.body.cost || '',
-      image: req.body.image || '',
+    const device = await prisma.device.create({
+      data: {
+        adminId:      req.decoded.id,
+        deviceName:   req.body.deviceName,
+        serialNumber: req.body.serialNumber,
+        warranty:     req.body.warranty || '',
+        expiry:       req.body.expiry   || '',
+        cost:         req.body.cost     || '',
+        image:        req.body.image    || '',
+      },
     });
 
     json.successResponse(res, device, 201);
@@ -70,25 +72,28 @@ o.create = async (req, res, next) => {
 
 o.update = async (req, res, next) => {
   try {
-    const fields = {};
+    const data = {};
 
-    if (req.body.deviceName !== undefined) fields.deviceName = req.body.deviceName;
-    if (req.body.serialNumber !== undefined) fields.serialNumber = req.body.serialNumber;
-    if (req.body.warranty !== undefined) fields.warranty = req.body.warranty;
-    if (req.body.expiry !== undefined) fields.expiry = req.body.expiry;
-    if (req.body.cost !== undefined) fields.cost = req.body.cost;
-    if (req.body.image !== undefined) fields.image = req.body.image;
-    if (req.body.status !== undefined) fields.status = req.body.status;
+    if (req.body.deviceName   !== undefined) data.deviceName   = req.body.deviceName;
+    if (req.body.serialNumber !== undefined) data.serialNumber = req.body.serialNumber;
+    if (req.body.warranty     !== undefined) data.warranty     = req.body.warranty;
+    if (req.body.expiry       !== undefined) data.expiry       = req.body.expiry;
+    if (req.body.cost         !== undefined) data.cost         = req.body.cost;
+    if (req.body.image        !== undefined) data.image        = req.body.image;
+    if (req.body.status       !== undefined) data.status       = req.body.status;
 
-    const device = await Device.findOneAndUpdate(
-      { _id: req.params.id, adminId: req.decoded._id },
-      { $set: fields },
-      { new: true }
-    );
+    const scoped = await prisma.device.findFirst({
+      where: { id: Number(req.params.id), adminId: req.decoded.id },
+    });
 
-    if (!device) {
+    if (!scoped) {
       return json.errorResponse(res, 'Device not found.', 404);
     }
+
+    const device = await prisma.device.update({
+      where: { id: Number(req.params.id) },
+      data,
+    });
 
     json.successResponse(res, device);
   } catch (e) {
@@ -104,16 +109,16 @@ o.update = async (req, res, next) => {
 
 o.delete = async (req, res, next) => {
   try {
-    const device = await Device.findOneAndDelete({ _id: req.params.id, adminId: req.decoded._id });
+    const device = await prisma.device.findFirst({
+      where: { id: Number(req.params.id), adminId: req.decoded.id },
+    });
 
     if (!device) {
       return json.errorResponse(res, 'Device not found.', 404);
     }
 
-    // Clear deviceId on the employee that was assigned this device
-    if (device.employeeId) {
-      await Employee.findByIdAndUpdate(device.employeeId, { $set: { deviceId: null } });
-    }
+    // Employee.deviceId FK has ON DELETE SET NULL — DB handles the cleanup automatically.
+    await prisma.device.delete({ where: { id: Number(req.params.id) } });
 
     json.successResponse(res, { message: 'Device deleted successfully.' });
   } catch (e) {
@@ -133,39 +138,45 @@ o.delete = async (req, res, next) => {
 
 o.assign = async (req, res, next) => {
   try {
-    const adminId = req.decoded._id;
-    const newEmployeeId = req.body.employeeId || null;
+    const adminId       = req.decoded.id;
+    const deviceId      = Number(req.body.deviceId);
+    const newEmployeeId = req.body.employeeId ? Number(req.body.employeeId) : null;
 
     // Find device scoped to this admin
-    const existing = await Device.findOne({ _id: req.body.deviceId, adminId });
+    const device = await prisma.device.findFirst({
+      where: { id: deviceId, adminId },
+    });
 
-    if (!existing) {
+    if (!device) {
       return json.errorResponse(res, 'Device not found.', 404);
     }
 
     // Validate new employee belongs to the same admin
     if (newEmployeeId) {
-      const employee = await Employee.findOne({ _id: newEmployeeId, adminId });
+      const employee = await prisma.employee.findFirst({ where: { id: newEmployeeId, adminId } });
       if (!employee) {
         return json.errorResponse(res, 'Employee not found.', 404);
       }
     }
 
-    // If device was assigned to a different employee, clear that employee's deviceId
-    if (existing.employeeId && String(existing.employeeId) !== String(newEmployeeId)) {
-      await Employee.findByIdAndUpdate(existing.employeeId, { $set: { deviceId: null } });
+    // The FK lives on Employee.deviceId — find whoever currently holds this device and clear them
+    const oldEmployee = await prisma.employee.findFirst({
+      where: { deviceId, adminId },
+    });
+
+    if (oldEmployee && oldEmployee.id !== newEmployeeId) {
+      await prisma.employee.update({
+        where: { id: oldEmployee.id },
+        data:  { deviceId: null },
+      });
     }
 
-    // Update device with new employeeId
-    const device = await Device.findByIdAndUpdate(
-      req.body.deviceId,
-      { $set: { employeeId: newEmployeeId } },
-      { new: true }
-    );
-
-    // Update new employee with this deviceId (or clear old employee if unassigning)
+    // Assign device to the new employee
     if (newEmployeeId) {
-      await Employee.findByIdAndUpdate(newEmployeeId, { $set: { deviceId: device._id } });
+      await prisma.employee.update({
+        where: { id: newEmployeeId },
+        data:  { deviceId },
+      });
     }
 
     json.successResponse(res, device);
